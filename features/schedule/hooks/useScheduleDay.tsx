@@ -19,7 +19,7 @@ export default function useScheduleDay(date: Date) {
         select,
         staleTime: 15 * 60 * 1000,
         throwOnError: (error, query) => {
-            if (error instanceof AppError && error.code === "NOT_FOUND") {
+            if (error instanceof AppError && ["NOT_FOUND", "NETWORK", "FORBIDDEN"].includes(error.code)) {
                 return false;
             }
             return true;
