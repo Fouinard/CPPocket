@@ -1,3 +1,4 @@
+import { AppError } from "@/shared/errors/AppError";
 import Logger from "@/shared/services/logger/Logger";
 import { memo, useCallback, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -8,7 +9,7 @@ import { Lesson } from "./Lesson";
 import MultipleLessons from "./MultipleLessons";
 
 export default memo(function ScheduleDay({ date }: { date: Date }) {
-    const { data, isLoading, refetch } = useSchedule(date);
+    const { data, isLoading, refetch, error } = useSchedule(date);
     const [refreshing, setRefreshing] = useState(false);
     Logger.info("Rendering ScheduleDay component", { date });
     const hasRefreshedRef = useRef(false);
@@ -47,7 +48,12 @@ export default memo(function ScheduleDay({ date }: { date: Date }) {
                 />
             }
         >
-            {isLoading && (
+            {error && error instanceof AppError && ["NOT_FOUND", "NETWORK", "FORBIDDEN"].includes(error.code) && (
+                <Text className="text-text text-base font-medium text-center">
+                    Impossible de récupérer l'emploi du temps pour cette date.
+                </Text>
+            )}
+            {!error && isLoading && (
                 <View className="items-center">
                     <ActivityIndicator size="large" color="#687076" />
                     <Text className="text-text mt-3 text-base font-medium">
@@ -56,13 +62,13 @@ export default memo(function ScheduleDay({ date }: { date: Date }) {
                 </View>
             )}
 
-            {!isLoading && periods.length === 0 && (
+            {!error && !isLoading && periods.length === 0 && (
                 <Text className="text-text text-base font-medium">
                     Aucun cours aujourd'hui.
                 </Text>
             )}
 
-            {!isLoading && periods.map((period: SchedulePeriod, index) => {
+            {!error && !isLoading && periods.map((period: SchedulePeriod, index) => {
                 if (!period.lessons) {
                     return <Break key={`break-${date.toISOString()}-${index}`} startDate={period.startDate} endDate={period.endDate} />;
                 }

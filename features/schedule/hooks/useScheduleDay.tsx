@@ -1,4 +1,4 @@
-import { ADEApi } from "@/shared/services/ade/adeApi";
+import { AppError } from "@/shared/errors/AppError";
 import { formatDateKey } from "@/shared/utils/Time";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -14,11 +14,16 @@ export default function useScheduleDay(date: Date) {
 
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['schedule-day', dateKey],
-        queryFn: () => ADEApi.Schedule.getIcal(date),
+        queryFn: () => {throw new AppError("NOT_FOUND", "Schedule data not found for the given date")},
         select,
         staleTime: 15 * 60 * 1000,
-        throwOnError: true
-    });
+        throwOnError: (error, query) => {
+            if (error instanceof AppError && error.code === "NOT_FOUND") {
+                return false;
+            }
+            return true;
+        },
+    })
 
     return {
         data,
