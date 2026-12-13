@@ -1,3 +1,4 @@
+import { AppError } from "@/shared/errors/AppError";
 import { ADEApi } from "@/shared/services/ade/adeApi";
 import { formatDateKey } from "@/shared/utils/Time";
 import { useQuery } from "@tanstack/react-query";
@@ -17,8 +18,13 @@ export default function useScheduleDay(date: Date) {
         queryFn: () => ADEApi.Schedule.getIcal(date),
         select,
         staleTime: 15 * 60 * 1000,
-        throwOnError: true
-    });
+        throwOnError: (error, query) => {
+            if (error instanceof AppError && ["NOT_FOUND", "NETWORK", "FORBIDDEN"].includes(error.code)) {
+                return false;
+            }
+            return true;
+        },
+    })
 
     return {
         data,
