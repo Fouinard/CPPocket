@@ -1,30 +1,29 @@
-name: Android Release APK
+name: Android Build (APK & Dev Build)
 
 on:
     push:
-        branches: main
+        branches:
+            - main
+            - dev
 
 permissions:
     contents: read
 
 jobs:
-    build:
-        name: Build Android Release
+    build-apk:
+        name: Build Android APK
         runs-on: ubuntu-latest
 
         steps:
-            # Récupération du code
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            # Installation de Node.js
             - name: Setup Node.js
               uses: actions/setup-node@v4
               with:
                   node-version: 24
                   cache: npm
 
-            # Installation de Java
             - name: Setup Java
               uses: actions/setup-java@v5
               with:
@@ -40,29 +39,94 @@ jobs:
               run: |
                   sdkmanager --install "cmake;3.31.6"
 
-            # Installation des dépendances
             - name: Install dependencies
               run: npm ci
 
-            # Génération du projet Android Expo
             - name: Expo Prebuild
               run: npx expo prebuild --platform android
               env:
-                  APP_VARIANT: production
+                  APP_VARIANT: beta
 
-            # Compilation APK Release
-            - name: Build Release APK
+            - name: Build APK
               working-directory: android
               run: |
                   chmod +x gradlew
                   ./gradlew assembleRelease \
                     -PreactNativeArchitectures=arm64-v8a
 
-            # Récupération de l'APK
             - name: Upload APK
               uses: actions/upload-artifact@v4
               with:
-                  name: app-release
+                  name: app-apk-${{ github.ref_name }}
                   path: android/app/build/outputs/apk/release/app-release.apk
+                  if-no-files-found: error
+                  retention-days: 30
+
+    build-dev-client:
+        name: Build Android Dev Client (if package.json changed)
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
+
+            - name: Check if package.json changed
+              id: check_pkg
+              run: |
+                  if git rev-parse --verify HEAD~1 >/dev/null 2>&1 && git diff --name-only HEAD~1 HEAD | grep -qx "package.json"; then
+                    echo "changed=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "changed=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Setup Node.js
+              if: steps.check_pkg.outputs.changed == 'true'
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Setup Java
+              if: steps.check_pkg.outputs.changed == 'true'
+              uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: 17
+
+            - name: Setup Android SDK
+              if: steps.check_pkg.outputs.changed == 'true'
+              uses: android-actions/setup-android@v4
+              with:
+                  packages: "platform-tools emulator"
+
+            - name: Install CMake
+              if: steps.check_pkg.outputs.changed == 'true'
+              run: |
+                  sdkmanager --install "cmake;3.31.6"
+
+            - name: Install dependencies
+              if: steps.check_pkg.outputs.changed == 'true'
+              run: npm ci
+
+            - name: Expo Prebuild (Dev)
+              if: steps.check_pkg.outputs.changed == 'true'
+              run: npx expo prebuild --platform android
+
+            - name: Build Dev APK
+              if: steps.check_pkg.outputs.changed == 'true'
+              working-directory: android
+              run: |
+                  chmod +x gradlew
+                  ./gradlew assembleDebug \
+                    -PreactNativeArchitectures=arm64-v8a
+
+            - name: Upload Dev APK
+              if: steps.check_pkg.outputs.changed == 'true'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: app-dev-client-${{ github.ref_name }}
+                  path: android/app/build/outputs/apk/debug/app-debug.apk
                   if-no-files-found: error
                   retention-days: 30
