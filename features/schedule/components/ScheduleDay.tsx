@@ -1,5 +1,6 @@
 import { AppError } from "@/shared/errors/AppError";
 import Logger from "@/shared/services/logger/Logger";
+import { formatDateKey } from "@/shared/utils/Time";
 import { memo, useCallback, useRef, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import useSchedule from "../hooks/useScheduleDay";
@@ -69,13 +70,44 @@ export default memo(function ScheduleDay({ date }: { date: Date }) {
             )}
 
             {!error && !isLoading && periods.map((period: SchedulePeriod, index) => {
+                const startMs = new Date(period.startDate).getTime();
+                const endMs = new Date(period.endDate).getTime();
+                const dateKey = formatDateKey(period.startDate);
+
                 if (!period.lessons) {
-                    return <Break key={`break-${date.toISOString()}-${index}`} startDate={period.startDate} endDate={period.endDate} />;
+                    return (
+                        <Break
+                            key={`break-${dateKey}-${startMs}-${endMs}-${index}`}
+                            startDate={period.startDate}
+                            endDate={period.endDate}
+                        />
+                    );
                 }
+
                 if (period.lessons.length === 1) {
-                    return <Lesson key={`lesson-${date.toISOString()}-${index}`} lessonData={period.lessons[0]} />;
+                    const lesson = period.lessons[0];
+                    const lessonStartMs = new Date(lesson.startDate).getTime();
+                    const lessonEndMs = new Date(lesson.endDate).getTime();
+                    return (
+                        <Lesson
+                            key={`lesson-${dateKey}-${lesson.subject}-${lessonStartMs}-${lessonEndMs}-${index}`}
+                            lessonData={lesson}
+                        />
+                    );
                 }
-                return <MultipleLessons key={`multiple-lessons-${date.toISOString()}-${index}`} startDate={period.startDate} endDate={period.endDate} lessons={period.lessons} />;
+
+                const lessonsSig = period.lessons
+                    .map((l) => `${l.subject}-${new Date(l.startDate).getTime()}-${new Date(l.endDate).getTime()}`)
+                    .join("|");
+
+                return (
+                    <MultipleLessons
+                        key={`multi-${dateKey}-${startMs}-${endMs}-${lessonsSig}-${index}`}
+                        startDate={period.startDate}
+                        endDate={period.endDate}
+                        lessons={period.lessons}
+                    />
+                );
             })}
         </ScrollView>
     );

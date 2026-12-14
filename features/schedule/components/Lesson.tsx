@@ -1,7 +1,6 @@
 import { getHueFromString, getHueStyle } from "@/shared/utils/RandomColor";
 import { formatTime, getDurationFormatted } from "@/shared/utils/Time";
 import { Clock, MapPin, User } from "@getpapillon/papicons";
-import { useState } from "react";
 import { ColorValue, ScrollView, Text, View } from "react-native";
 
 interface LessonData {
@@ -20,8 +19,8 @@ interface LessonProps {
 }
 
 export function Lesson(props: LessonProps) {
-    const [hue] = useState(() => getHueFromString(props.lessonData.subject));
-    const [duration] = useState(() => getDurationFormatted(props.lessonData.startDate, props.lessonData.endDate));
+    const hue = getHueFromString(props.lessonData.subject);
+    const duration = getDurationFormatted(props.lessonData.startDate, props.lessonData.endDate);
 
     return (
         <View className="flex flex-row w-full h-32 gap-4">
