@@ -77,9 +77,8 @@ export default function ReportPage() {
     useEffect(() => {
         async function fetchAcademicEmail() {
             try {
-                const moodleAPI = new MoodleAPI();
-                const session = await moodleAPI.createMoodleSession();
-                const email = await moodleAPI.getAcademicEmailAdress(session);
+                const session = await MoodleAPI.createMoodleSession();
+                const email = await MoodleAPI.getAcademicEmailAdress(session);
                 setAcademicEmail(email);
             } catch (error) {
                 Logger.error("Error fetching academic email:", error);

@@ -8,7 +8,7 @@ import { AppError } from "@/shared/errors/AppError"
 import { getProfilePage } from "./content/getProfilePage"
 
 export class MoodleAPI {
-    public async createMoodleSession(): Promise<string> {
+    public static async createMoodleSession(): Promise<string> {
         try {
             const session1 = await getMoodleSessionId()
             const executionToken = await getExecutionToken()
@@ -21,7 +21,7 @@ export class MoodleAPI {
         }
     }
 
-    public async getAcademicEmailAdress(session: string): Promise<string> {
+    public static async getAcademicEmailAdress(session: string): Promise<string> {
         const profilePage = await getProfilePage(session)
         const email = [...profilePage.querySelectorAll('a[href^="mailto:"]')]
             .map(a => decodeURIComponent(a.getAttribute('href')!.replace('mailto:', '')))

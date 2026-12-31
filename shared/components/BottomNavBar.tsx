@@ -1,4 +1,4 @@
-import { Calendar, Code, Gears } from "@getpapillon/papicons";
+import { Calendar, Code, Gears, Paper } from "@getpapillon/papicons";
 import { Link, RelativePathString, usePathname } from "expo-router";
 import { StorageManager } from "@/shared/services/storage/storage";
 import { Pressable, Text, View } from "react-native";
@@ -15,6 +15,10 @@ export default function BottomNavBar() {
             icon: Calendar,
             text: "Cours",
             open: ["/schedule/schedule", "/schedule/multiplelessons"]
+        }, {
+            icon: Paper,
+            text: "Moodle",
+            open: ["/moodle"]
         }, {
             icon: Gears,
             text: "Options",
