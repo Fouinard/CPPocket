@@ -10,6 +10,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { File, Paths } from "expo-file-system";
 import { useModal } from "@/shared/components/contexts/ModalContext";
 import { router } from "expo-router";
+import { MoodleAPI } from "@/shared/services/moodle/MoodleAPI";
 
 interface FileToUpload {
     fileType: "attachments" | "logFile"
@@ -72,6 +73,21 @@ export default function ReportPage() {
         }
     }
 
+    const [academicEmail, setAcademicEmail] = useState("");
+    useEffect(() => {
+        async function fetchAcademicEmail() {
+            try {
+                const moodleAPI = new MoodleAPI();
+                const session = await moodleAPI.createMoodleSession();
+                const email = await moodleAPI.getAcademicEmailAdress(session);
+                setAcademicEmail(email);
+            } catch (error) {
+                Logger.error("Error fetching academic email:", error);
+            }
+        }
+        fetchAcademicEmail();
+    }, []);
+
     return (
         <ScrollView className="flex-1 bg-bg" contentContainerClassName="pt-16 pb-48" showsVerticalScrollIndicator={false}>
             <Text className="text-text text-3xl font-semibold h-20 px-5">Support</Text>
@@ -96,6 +112,7 @@ export default function ReportPage() {
                     autoComplete="email"
                     placeholderTextColor={colors.grey}
                     onChangeText={setEmail}
+                    defaultValue={academicEmail}
                 />
                 <TextInput
                     className="text-text border-text text-base font-normal px-5 py-3 rounded-lg border h-48"
